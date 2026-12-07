@@ -1,5 +1,8 @@
+export type NeighborQuestionType = 'fact' | 'identification'
+
 export type NeighborTrivia = {
   id: string
+  questionType: NeighborQuestionType
   displayName: string
   organization: string
   prompt: string
@@ -7,9 +10,12 @@ export type NeighborTrivia = {
   correctAnswer: string
   fact: string
   status: 'approved' | 'pending'
+  photoUrl?: string
+  photoConsent?: boolean
 }
 
 export type NeighborSubmission = {
+  questionType: NeighborQuestionType
   displayName: string
   organization: string
   prompt: string
@@ -17,11 +23,13 @@ export type NeighborSubmission = {
   correctAnswer: string
   fact: string
   consent: boolean
+  photoConsent: boolean
 }
 
 export const sampleNeighbors: NeighborTrivia[] = [
   {
     id: 'sample-maria',
+    questionType: 'fact',
     displayName: 'Maria',
     organization: 'Primary',
     prompt: 'What makes Maria especially happy?',
@@ -32,6 +40,7 @@ export const sampleNeighbors: NeighborTrivia[] = [
   },
   {
     id: 'sample-daniel',
+    questionType: 'fact',
     displayName: 'Daniel',
     organization: 'Elders Quorum',
     prompt: 'What is Daniel learning to do?',
@@ -42,6 +51,7 @@ export const sampleNeighbors: NeighborTrivia[] = [
   },
   {
     id: 'sample-leah',
+    questionType: 'fact',
     displayName: 'Leah',
     organization: 'Young Women',
     prompt: 'What does Leah enjoy collecting?',

@@ -14,9 +14,19 @@
 	"upload_source_maps": true,
 	"d1_databases": [
 		{
-			"binding": "willowcrest_neighbor_game",
+			"binding": "NEIGHBOR_DB",
 			"database_name": "willowcrest-neighbor-game",
 			"database_id": "0577ddae-a268-4568-890a-7046d7a05f26"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "PHOTO_BUCKET",
+			"bucket_name": "willowcrest-neighbor-photos"
+		},
+		{
+			"bucket_name": "willowcrest-neighbor-photos",
+			"binding": "willowcrest_neighbor_photos"
 		}
 	]
 	/**
