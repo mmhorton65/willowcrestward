@@ -14,9 +14,9 @@
 	"upload_source_maps": true,
 	"d1_databases": [
 		{
-			"binding": "NEIGHBOR_DB",
+			"binding": "willowcrest_neighbor_game",
 			"database_name": "willowcrest-neighbor-game",
-			"database_id": "REPLACE_WITH_D1_DATABASE_ID"
+			"database_id": "0577ddae-a268-4568-890a-7046d7a05f26"
 		}
 	]
 	/**
