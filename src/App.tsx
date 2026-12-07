@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
 import { organizations, type Organization } from './data/organizations'
+import { sampleNeighbors, type NeighborTrivia } from './data/neighbors'
 import './App.css'
 
 function getOrganizationId() {
@@ -62,18 +63,221 @@ function DetailPage({ organization, onHome }: { organization: Organization; onHo
   </main>
 }
 
+function PasswordGate({ mode, onUnlock }: { mode: 'game' | 'admin'; onUnlock: () => void }) {
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    try {
+      const endpoint = mode === 'admin' ? '/api/neighbor-game-admin/login' : '/api/neighbor-game/login'
+      const response = await fetch(endpoint, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ password }),
+      })
+      if (response.ok) onUnlock()
+      else if (import.meta.env.DEV && mode === 'game' && password === 'welcome') onUnlock()
+      else {
+        const body = await response.json().catch(() => null) as { error?: string } | null
+        setError(body?.error || 'This password was not accepted.')
+      }
+    } catch {
+      if (import.meta.env.DEV && mode === 'game' && password === 'welcome') onUnlock()
+      else setError('The game is unavailable right now. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return <main className="game-page"><section className="game-gate" aria-labelledby="gate-title">
+    <p className="eyebrow">Ward neighbor game</p>
+    <h1 id="gate-title">{mode === 'admin' ? 'Moderation' : 'Discover your neighbors'}</h1>
+    <p>{mode === 'admin' ? 'Review new trivia submissions.' : 'Answer friendly questions and uncover something new.'}</p>
+    <form className="password-form" onSubmit={submit}>
+      <label htmlFor="game-password">Password</label>
+      <input id="game-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="primary-button" type="submit" disabled={loading}>{loading ? 'Checking…' : 'Continue'}</button>
+    </form>
+  </section></main>
+}
+
+function SubmissionForm({ onSubmitted }: { onSubmitted: () => void }) {
+  const [displayName, setDisplayName] = useState('')
+  const [organization, setOrganization] = useState('')
+  const [prompt, setPrompt] = useState('')
+  const [options, setOptions] = useState(['', '', ''])
+  const [correctAnswer, setCorrectAnswer] = useState('')
+  const [fact, setFact] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [status, setStatus] = useState('')
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setStatus('Submitting…')
+    try {
+      const response = await fetch('/api/neighbor-game/submit', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ displayName, organization, prompt, answerOptions: options, correctAnswer, fact, consent }),
+      })
+      const body = await response.json().catch(() => null) as { message?: string; error?: string } | null
+      if (response.ok) {
+      setStatus(body?.message || 'Submitted for review.')
+        setDisplayName(''); setOrganization(''); setPrompt(''); setOptions(['', '', '']); setCorrectAnswer(''); setFact(''); setConsent(false)
+        onSubmitted()
+      } else setStatus(body?.error || 'The submission could not be sent.')
+    } catch {
+      setStatus(import.meta.env.DEV
+        ? 'Preview mode cannot save submissions. Configure Cloudflare D1 to enable shared entries.'
+        : 'The submission could not be sent. Please try again.')
+    }
+  }
+
+  return <section className="submission-panel" aria-labelledby="submit-title">
+    <p className="eyebrow">Share a friendly fact</p>
+    <h2 id="submit-title">Add your trivia</h2>
+    <form className="trivia-form" onSubmit={submit}>
+      <div className="form-grid"><label>Display name<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={60} required /></label>
+      <label>Organization <span>(optional)</span><input value={organization} onChange={(event) => setOrganization(event.target.value)} maxLength={60} /></label></div>
+      <label>Question<input value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={180} required /></label>
+      <fieldset><legend>Answer choices</legend>{options.map((option, index) => <label key={index}>Choice {index + 1}<input value={option} onChange={(event) => setOptions((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} maxLength={100} required /></label>)}</fieldset>
+      <label>Correct answer<select value={correctAnswer} onChange={(event) => setCorrectAnswer(event.target.value)} required><option value="">Choose the answer</option>{options.filter(Boolean).map((option) => <option key={option} value={option}>{option}</option>)}</select></label>
+      <label>Friendly fact to reveal<textarea value={fact} onChange={(event) => setFact(event.target.value)} maxLength={240} rows={3} required /></label>
+      <label className="consent"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required /><span>I confirm this fact is appropriate to share publicly.</span></label>
+      {status && <p className="form-status" role="status">{status}</p>}
+      <button className="primary-button" type="submit">Submit for review</button>
+    </form>
+  </section>
+}
+
+function NeighborGame({ onLogout }: { onLogout: () => void }) {
+  const [neighbors, setNeighbors] = useState<NeighborTrivia[]>([])
+  const [loading, setLoading] = useState(true)
+  const [currentIndex, setCurrentIndex] = useState(() => {
+    const saved = Number(localStorage.getItem('neighbor-game-index') || 0)
+    return Number.isFinite(saved) ? saved : 0
+  })
+  const [selected, setSelected] = useState<string | null>(null)
+  const [showSubmission, setShowSubmission] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/neighbor-game').then(async (response) => {
+      if (!response.ok) throw new Error('Preview data')
+      const body = await response.json() as { neighbors: NeighborTrivia[] }
+      if (active) setNeighbors(body.neighbors)
+    }).catch(() => { if (active) setNeighbors(sampleNeighbors) }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => { localStorage.setItem('neighbor-game-index', String(currentIndex)) }, [currentIndex])
+
+  const current = neighbors[currentIndex]
+  const isComplete = neighbors.length > 0 && currentIndex >= neighbors.length
+  const next = () => { setSelected(null); setCurrentIndex((index) => index + 1) }
+  const reset = () => { setSelected(null); setCurrentIndex(0) }
+
+  return <main className="game-page">
+    <div className="game-toolbar"><span>{isComplete ? 'All discovered' : loading ? 'Loading' : `${currentIndex + 1} of ${neighbors.length}`}</span><div><button type="button" onClick={() => setShowSubmission((value) => !value)}>{showSubmission ? 'Return to game' : 'Add my trivia'}</button><button type="button" onClick={onLogout}>Exit</button></div></div>
+    {showSubmission ? <SubmissionForm onSubmitted={() => undefined} /> : loading ? <p className="game-message">Loading neighbor facts…</p> : !neighbors.length ? <section className="game-empty"><p className="eyebrow">Be the first</p><h1>No neighbor trivia yet</h1><p>Add a friendly fact to begin the collection.</p><button className="primary-button" type="button" onClick={() => setShowSubmission(true)}>Add trivia</button></section> : isComplete ? <section className="game-complete"><p className="eyebrow">Finished</p><h1>You met {neighbors.length} neighbors</h1><p>There’s always another friendly detail to discover.</p><button className="primary-button" type="button" onClick={reset}>Play again</button></section> : <section className="question-card" aria-live="polite">
+      <div className="neighbor-mark" aria-hidden="true">{current.displayName.slice(0, 1).toUpperCase()}</div>
+      {current.organization && <p className="card-category">{current.organization}</p>}
+      <p className="neighbor-name">About {current.displayName}</p>
+      <h2>{current.prompt}</h2>
+      <div className="answer-grid">{current.answerOptions.map((option) => {
+        const answered = selected !== null
+        const isCorrect = option === current.correctAnswer
+        const isSelected = option === selected
+        return <button key={option} type="button" disabled={answered} className={`answer-button${answered && isCorrect ? ' is-correct' : ''}${answered && isSelected && !isCorrect ? ' is-wrong' : ''}`} onClick={() => setSelected(option)}><span>{option}</span><span aria-hidden="true">{answered && isCorrect ? '✓' : answered && isSelected ? '×' : '→'}</span></button>
+      })}</div>
+      {selected && <div className="fact-reveal"><p>{selected === current.correctAnswer ? 'You found it.' : 'Now you know.'}</p><strong>{current.fact}</strong></div>}
+      {selected && <button className="primary-button next-button" type="button" onClick={next}>{currentIndex === neighbors.length - 1 ? 'See results' : 'Next neighbor'}</button>}
+    </section>}
+  </main>
+}
+
+function AdminPage({ onLogout }: { onLogout: () => void }) {
+  const [submissions, setSubmissions] = useState<Array<NeighborTrivia & { createdAt: string }>>([])
+  const [loading, setLoading] = useState(true)
+
+  const load = () => {
+    setLoading(true)
+    fetch('/api/neighbor-game-admin').then(async (response) => {
+      if (!response.ok) throw new Error('Could not load submissions')
+      const body = await response.json() as { submissions: Array<NeighborTrivia & { createdAt: string }> }
+      setSubmissions(body.submissions)
+    }).finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    fetch('/api/neighbor-game-admin').then(async (response) => {
+      if (!response.ok) throw new Error('Could not load submissions')
+      const body = await response.json() as { submissions: Array<NeighborTrivia & { createdAt: string }> }
+      setSubmissions(body.submissions)
+    }).finally(() => setLoading(false))
+  }, [])
+
+  const review = async (id: string, status: 'approved' | 'rejected') => {
+    await fetch('/api/neighbor-game-admin/review', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, status }) })
+    load()
+  }
+
+  return <main className="game-page"><div className="game-toolbar"><span>Moderator queue</span><button type="button" onClick={onLogout}>Exit</button></div>
+    {loading ? <p className="game-message">Loading submissions…</p> : !submissions.length ? <section className="game-empty"><h1>Queue clear</h1><p>No trivia is waiting for review.</p></section> : <div className="moderation-list">{submissions.map((submission) => <article className="moderation-card" key={submission.id}>
+      <p className="card-category">{submission.organization || 'Neighbor'}</p><h2>{submission.displayName}</h2><p><strong>Question:</strong> {submission.prompt}</p><p><strong>Answer choices:</strong> {submission.answerOptions.join(', ')}</p><p><strong>Correct answer:</strong> {submission.correctAnswer}</p><p><strong>Fact:</strong> {submission.fact}</p>
+      <div className="moderation-actions"><button className="primary-button" type="button" onClick={() => review(submission.id, 'approved')}>Approve</button><button className="secondary-button" type="button" onClick={() => review(submission.id, 'rejected')}>Reject</button></div>
+    </article>)}</div>}
+  </main>
+}
+
 function App() {
   const [organizationId, setOrganizationId] = useState(getOrganizationId)
+  const [, setRouteVersion] = useState(0)
+  const [gameUnlocked, setGameUnlocked] = useState(false)
+  const [adminUnlocked, setAdminUnlocked] = useState(false)
+
   useEffect(() => {
-    const handlePopState = () => setOrganizationId(getOrganizationId())
+    const handlePopState = () => { setOrganizationId(getOrganizationId()); setRouteVersion((value) => value + 1) }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
-  const goHome = () => { window.history.pushState({}, '', '/'); setOrganizationId(null); window.scrollTo(0, 0) }
-  const selectOrganization = (organization: Organization) => { window.history.pushState({}, '', `/organization/${organization.id}`); setOrganizationId(organization.id); window.scrollTo(0, 0) }
+
+  const goHome = () => { window.history.pushState({}, '', '/'); setOrganizationId(null); setRouteVersion((value) => value + 1); window.scrollTo(0, 0) }
+  const selectOrganization = (organization: Organization) => { window.history.pushState({}, '', `/organization/${organization.id}`); setOrganizationId(organization.id); setRouteVersion((value) => value + 1); window.scrollTo(0, 0) }
   const organization = organizations.find((item) => item.id === organizationId)
+  const isNeighborGame = window.location.pathname.startsWith('/neighbor-game')
+  const isAdmin = window.location.pathname.startsWith('/neighbor-game/admin')
+
+  useEffect(() => {
+    if (isNeighborGame && !isAdmin) {
+      fetch('/api/neighbor-game').then(async (response) => {
+        if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+          const body = await response.json() as { authenticated?: boolean }
+          if (body.authenticated) setGameUnlocked(true)
+        }
+      }).catch(() => undefined)
+    }
+    if (isAdmin) {
+      fetch('/api/neighbor-game-admin').then(async (response) => {
+        if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+          const body = await response.json() as { authenticated?: boolean }
+          if (body.authenticated) setAdminUnlocked(true)
+        }
+      }).catch(() => undefined)
+    }
+  }, [isNeighborGame, isAdmin])
+
+  const logout = async (admin = false) => {
+    await fetch(admin ? '/api/neighbor-game-admin/logout' : '/api/neighbor-game/logout', { method: 'POST' })
+    if (admin) setAdminUnlocked(false)
+    else setGameUnlocked(false)
+  }
+
   return <div className="app-shell"><Header onHome={goHome} />
-    {organization ? <DetailPage organization={organization} onHome={goHome} /> : <HomePage onSelect={selectOrganization} />}
+    {isNeighborGame ? isAdmin ? adminUnlocked ? <AdminPage onLogout={() => logout(true)} /> : <PasswordGate mode="admin" onUnlock={() => setAdminUnlocked(true)} /> : gameUnlocked ? <NeighborGame onLogout={() => logout()} /> : <PasswordGate mode="game" onUnlock={() => setGameUnlocked(true)} /> : organization ? <DetailPage organization={organization} onHome={goHome} /> : <HomePage onSelect={selectOrganization} />}
     <footer className="site-footer"><span>Willow Crest Ward</span><span>Welcome!</span></footer>
   </div>
 }

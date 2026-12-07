@@ -49,4 +49,50 @@ h2 { margin: 0; }
 .embed-fallback strong { margin-bottom: 8px; font: 700 18px 'Playfair Display', Georgia, serif; }
 .embed-fallback p { max-width: 420px; margin: 0; color: var(--muted); font: 14px/1.5 'DM Sans', sans-serif; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@media (min-width: 640px) { .site-header, .home-page, .detail-page, .site-footer { padding-inline: 40px; } .welcome { padding-top: 78px; padding-bottom: 62px; } .organization-grid { grid-template-columns: 1fr 1fr; gap: 16px; } .organization-card { min-height: 210px; padding: 25px; } .site-footer { padding-bottom: 36px; } }
+.game-page { max-width: 960px; min-height: calc(100svh - 145px); margin-inline: auto; padding: 28px 20px 54px; }
+.game-gate { max-width: 520px; margin: 42px auto 0; padding: 32px 24px; border: 1px solid var(--line); background: var(--cream); text-align: left; }
+.game-gate h1 { margin-bottom: 14px; font-size: clamp(38px, 10vw, 58px); }
+.game-gate > p:not(.eyebrow) { margin-bottom: 28px; color: var(--muted); line-height: 1.55; }
+.password-form, .trivia-form { display: grid; gap: 18px; }
+.password-form label, .trivia-form label, .trivia-form legend { color: var(--ink); font: 700 12px 'DM Sans', sans-serif; }
+.password-form input, .trivia-form input, .trivia-form textarea, .trivia-form select { width: 100%; box-sizing: border-box; margin-top: 7px; border: 1px solid var(--line); border-radius: 3px; padding: 12px 13px; color: var(--ink); background: #fff; font: 15px 'DM Sans', sans-serif; }
+.primary-button, .secondary-button { min-height: 46px; border: 1px solid var(--ink); border-radius: 3px; padding: 10px 16px; color: var(--cream); background: var(--ink); font: 700 13px 'DM Sans', sans-serif; }
+.secondary-button { color: var(--ink); background: transparent; }
+.primary-button:disabled { opacity: .55; }
+.form-error, .form-status { margin: 0; color: #9b4f40; font: 13px/1.45 'DM Sans', sans-serif; }
+.form-status { color: #58725c; }
+.game-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin-bottom: 24px; border-bottom: 1px solid var(--line); color: var(--muted); font: 12px 'DM Sans', sans-serif; }
+.game-toolbar div { display: flex; gap: 8px; }
+.game-toolbar button { min-height: 40px; border: 0; padding: 4px 7px; color: var(--ink); background: none; font: 700 12px 'DM Sans', sans-serif; }
+.game-message, .game-empty, .game-complete { max-width: 620px; margin: 70px auto; text-align: center; }
+.game-empty h1, .game-complete h1 { margin-bottom: 14px; font-size: clamp(38px, 10vw, 62px); }
+.game-empty > p:last-of-type, .game-complete > p:last-of-type { margin-bottom: 24px; color: var(--muted); }
+.question-card { max-width: 660px; margin: 24px auto 0; text-align: center; }
+.neighbor-mark { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; color: var(--cream); background: var(--ink); font: 700 30px Georgia, serif; }
+.question-card .card-category { margin-bottom: 7px; }
+.neighbor-name { margin: 0 0 12px; color: var(--muted); font: 700 12px 'DM Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+.question-card h2 { max-width: 580px; margin-inline: auto; margin-bottom: 28px; font-size: clamp(29px, 8vw, 44px); line-height: 1.08; }
+.answer-grid { display: grid; gap: 10px; }
+.answer-button { display: flex; align-items: center; justify-content: space-between; min-height: 62px; border: 1px solid var(--line); border-radius: 3px; padding: 12px 16px; color: var(--ink); background: var(--cream); text-align: left; font: 600 15px/1.35 'DM Sans', sans-serif; }
+.answer-button:not(:disabled):hover { border-color: #b8b1a3; }
+.answer-button:disabled { cursor: default; opacity: 1; }
+.answer-button.is-correct { border-color: #718c74; background: #edf2ea; }
+.answer-button.is-wrong { border-color: #b98372; background: #f4ebe7; }
+.fact-reveal { margin-top: 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 20px 12px; }
+.fact-reveal p { margin: 0 0 7px; color: #ad7045; font: 700 11px 'DM Sans', sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.fact-reveal strong { font: 700 19px/1.45 'Playfair Display', Georgia, serif; }
+.next-button { width: 100%; margin-top: 16px; }
+.submission-panel { max-width: 660px; margin: 10px auto 0; }
+.submission-panel h2 { margin-bottom: 24px; font-size: 34px; }
+.form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.trivia-form fieldset { display: grid; gap: 12px; margin: 0; border: 0; padding: 0; }
+.trivia-form label span { color: var(--muted); font-weight: 400; }
+.consent { display: grid; grid-template-columns: 18px 1fr; align-items: start; gap: 10px; }
+.consent input { width: 18px; height: 18px; margin: 0; }
+.moderation-list { display: grid; gap: 14px; }
+.moderation-card { border: 1px solid var(--line); padding: 20px; background: var(--cream); text-align: left; }
+.moderation-card h2 { margin-bottom: 10px; }
+.moderation-card p { margin: 7px 0; color: var(--muted); font: 14px/1.5 'DM Sans', sans-serif; }
+.moderation-actions { display: flex; gap: 8px; margin-top: 16px; }
+.answer-button:focus-visible, .primary-button:focus-visible, .secondary-button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #d88955; outline-offset: 3px; }
+@media (min-width: 640px) { .site-header, .home-page, .detail-page, .site-footer { padding-inline: 40px; } .welcome { padding-top: 78px; padding-bottom: 62px; } .organization-grid { grid-template-columns: 1fr 1fr; gap: 16px; } .organization-card { min-height: 210px; padding: 25px; } .site-footer { padding-bottom: 36px; } .game-page { padding-inline: 40px; } .game-gate { padding: 42px; } .form-grid { grid-template-columns: 1fr 1fr; } .answer-grid { grid-template-columns: 1fr 1fr; } .moderation-list { grid-template-columns: 1fr 1fr; } }
